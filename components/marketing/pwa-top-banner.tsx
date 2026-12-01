@@ -47,6 +47,14 @@ export function PwaTopBanner() {
     return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
 
+  // Keep --pwa-banner-h CSS var in sync so the fixed header knows how far to push down
+  useEffect(() => {
+    document.documentElement.style.setProperty("--pwa-banner-h", visible ? "44px" : "0px");
+    return () => {
+      document.documentElement.style.setProperty("--pwa-banner-h", "0px");
+    };
+  }, [visible]);
+
   function dismiss() {
     sessionStorage.setItem(DISMISSED_KEY, "1");
     setVisible(false);

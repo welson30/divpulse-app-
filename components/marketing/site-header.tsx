@@ -6,6 +6,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { PrimaryCta } from "@/components/marketing/primary-cta";
 import { LanguageToggle } from "@/components/language-toggle";
+import { PwaTopBanner } from "@/components/marketing/pwa-top-banner";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -106,8 +107,14 @@ export function SiteHeader() {
         className="pointer-events-none h-16 shrink-0 min-[1200px]:h-[96.8px]"
       />
 
+      {/* PWA install banner — fixed above the nav bar */}
+      <div className="pointer-events-auto fixed inset-x-0 top-0 z-[60]">
+        <PwaTopBanner />
+      </div>
+
       <header
-        className="pp-site-header pointer-events-none fixed inset-x-0 top-0 z-50"
+        className="pp-site-header pointer-events-none fixed inset-x-0 z-50"
+        style={{ top: "var(--pwa-banner-h, 0px)" }}
         data-scrolled={scrolled ? "true" : undefined}
         style={shellStyle}
       >
