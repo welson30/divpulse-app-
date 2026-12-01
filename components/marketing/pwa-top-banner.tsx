@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { X, Share, PlusSquare, Smartphone } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { X } from "lucide-react";
+import Image from "next/image";
 
 type Platform = "ios" | "android" | "desktop" | null;
 
@@ -22,7 +23,7 @@ function isStandalone(): boolean {
   );
 }
 
-const DISMISSED_KEY = "pp_top_banner_dismissed";
+const DISMISSED_KEY = "pp_top_banner_v2_dismissed";
 
 export function PwaTopBanner() {
   const [visible, setVisible] = useState(false);
@@ -30,11 +31,11 @@ export function PwaTopBanner() {
   const [showModal, setShowModal] = useState(false);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const bannerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (isStandalone()) return;
     if (sessionStorage.getItem(DISMISSED_KEY) === "1") return;
-
     const p = detectPlatform();
     setPlatform(p);
     setVisible(true);
@@ -47,10 +48,16 @@ export function PwaTopBanner() {
     return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
 
-  // Keep --pwa-banner-h CSS var in sync so the fixed header knows how far to push down
+  // Update CSS var so the fixed site header can push itself down
   useEffect(() => {
-    document.documentElement.style.setProperty("--pwa-banner-h", visible ? "44px" : "0px");
+    const update = () => {
+      const h = bannerRef.current?.offsetHeight ?? 0;
+      document.documentElement.style.setProperty("--pwa-banner-h", `${h}px`);
+    };
+    update();
+    window.addEventListener("resize", update);
     return () => {
+      window.removeEventListener("resize", update);
       document.documentElement.style.setProperty("--pwa-banner-h", "0px");
     };
   }, [visible]);
@@ -59,9 +66,10 @@ export function PwaTopBanner() {
     sessionStorage.setItem(DISMISSED_KEY, "1");
     setVisible(false);
     setShowModal(false);
+    document.documentElement.style.setProperty("--pwa-banner-h", "0px");
   }
 
-  async function handleInstall() {
+  async function handleAdd() {
     if (platform === "android" && deferredPrompt) {
       deferredPrompt.prompt();
       const { outcome } = await deferredPrompt.userChoice;
@@ -76,81 +84,71 @@ export function PwaTopBanner() {
 
   return (
     <>
-      {/* ── Top Banner ── */}
-      <div className="relative z-50 w-full bg-gradient-to-r from-[#c0392b] via-[#e74c3c] to-[#c0392b] text-white shadow-lg">
-        <div className="mx-auto flex max-w-[1320px] items-center gap-3 px-4 py-2.5 md:gap-5 md:px-8">
-          {/* App icon */}
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
-            <Smartphone className="h-5 w-5 text-white" />
-          </div>
-
-          {/* Text */}
-          <div className="flex flex-1 flex-col leading-tight sm:flex-row sm:items-center sm:gap-2">
-            <span className="text-sm font-bold">
-              📲 Adicione o PaidPrime na sua tela inicial
-            </span>
-            <span className="hidden text-white/80 sm:inline">—</span>
-            <span className="text-xs text-white/90 sm:text-sm">
-              abre como app + alertas de dividendos em tempo real
-            </span>
-          </div>
-
-          {/* CTA */}
-          <button
-            onClick={handleInstall}
-            className="shrink-0 rounded-full bg-white px-4 py-1.5 text-xs font-bold text-[#c0392b] transition-opacity hover:opacity-90 md:text-sm"
-          >
-            Instalar grátis
-          </button>
-
-          {/* Close */}
-          <button
-            onClick={dismiss}
-            className="shrink-0 rounded-full p-1 opacity-70 transition-opacity hover:opacity-100"
-            aria-label="Fechar"
-          >
-            <X className="h-4 w-4" />
-          </button>
+      {/* ── Top smart-app banner ── */}
+      <div
+        ref={bannerRef}
+        className="flex w-full items-center gap-3 bg-[#c0392b] px-4 py-2.5 text-white"
+      >
+        {/* App icon */}
+        <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-[12px] border border-white/20 bg-white/10">
+          <Image src="/logo.svg" alt="PaidPrime" fill className="object-contain p-1.5" sizes="44px" />
         </div>
+
+        {/* Text */}
+        <div className="flex flex-1 flex-col leading-tight">
+          <span className="text-[13px] font-bold leading-snug">
+            Get the PaidPrime app — free
+          </span>
+          <span className="text-[11px] text-white/80">
+            One tap from your Home Screen. No app store.
+          </span>
+        </div>
+
+        {/* Add button */}
+        <button
+          onClick={handleAdd}
+          className="shrink-0 rounded-full bg-white px-4 py-1.5 text-[13px] font-bold text-[#c0392b] transition-opacity hover:opacity-90"
+        >
+          Add
+        </button>
+
+        {/* Close */}
+        <button
+          onClick={dismiss}
+          className="shrink-0 opacity-70 hover:opacity-100"
+          aria-label="Close"
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
 
-      {/* ── Install Modal ── */}
+      {/* ── Instructions modal ── */}
       {showModal && (
         <div
-          className="fixed inset-0 z-[200] flex items-end justify-center bg-black/70 lg:items-center"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowModal(false);
-          }}
+          className="fixed inset-0 z-[200] flex items-end justify-center bg-black/60"
+          onClick={(e) => { if (e.target === e.currentTarget) setShowModal(false); }}
         >
-          <div className="w-full max-w-sm rounded-t-2xl bg-[#161a1f] p-6 pb-10 shadow-2xl lg:rounded-2xl">
+          <div className="w-full max-w-sm overflow-y-auto rounded-t-2xl bg-white pb-10 shadow-2xl">
             {/* Header */}
-            <div className="mb-5 flex items-start gap-3">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#e74c3c] to-[#c0392b]">
-                <Smartphone className="h-7 w-7 text-white" />
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-bold text-white">
-                  📲 Adicione o PaidPrime — grátis
+            <div className="sticky top-0 flex items-center justify-between border-b border-gray-100 bg-white px-5 py-4">
+              <div>
+                <p className="text-[16px] font-bold text-gray-900">
+                  Add PaidPrime to your Home Screen
                 </p>
-                <p className="mt-0.5 text-xs text-[#8a9099]">
-                  Abre como app nativo + alertas de dividendos
+                <p className="text-[12px] text-gray-500">
+                  Free · opens like an app · takes 10 seconds
                 </p>
               </div>
-              <button
-                onClick={() => setShowModal(false)}
-                className="text-[#8a9099] hover:text-white"
-              >
+              <button onClick={() => setShowModal(false)} className="ml-3 shrink-0 text-gray-400 hover:text-gray-600">
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            {platform === "ios" ? (
-              <IosSteps onDone={dismiss} />
-            ) : platform === "android" ? (
-              <AndroidSteps onDone={dismiss} />
-            ) : (
-              <DesktopSteps onDone={() => setShowModal(false)} />
-            )}
+            <div className="px-5 pt-5">
+              {platform === "ios" ? <IosInstructions onDone={dismiss} /> :
+               platform === "android" ? <AndroidInstructions onDone={dismiss} /> :
+               <DesktopMessage onDone={() => setShowModal(false)} />}
+            </div>
           </div>
         </div>
       )}
@@ -158,97 +156,143 @@ export function PwaTopBanner() {
   );
 }
 
-function Step({ n, children }: { n: number; children: React.ReactNode }) {
+/* ── Step component ── */
+function Step({ n, text, children }: { n: number; text: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <div className="flex gap-3">
-      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#e74c3c] text-xs font-bold text-white">
-        {n}
+    <div className="mb-5">
+      <div className="mb-2 flex items-start gap-3">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-900 text-xs font-bold text-white">
+          {n}
+        </div>
+        <p className="pt-0.5 text-[14px] text-gray-800 leading-snug">{text}</p>
       </div>
-      <p className="pt-0.5 text-sm leading-snug text-[#c8cdd4]">{children}</p>
+      {children && (
+        <div className="ml-10 overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+          {children}
+        </div>
+      )}
     </div>
   );
 }
 
-function IosSteps({ onDone }: { onDone: () => void }) {
+/* ── iOS illustration: address bar ── */
+function AddressBarIllustration() {
   return (
-    <div className="space-y-4">
-      <Step n={1}>
-        No Safari, toque no ícone{" "}
-        <Share className="inline h-4 w-4 align-text-bottom" />{" "}
-        <strong className="text-white">Compartilhar</strong>.
+    <div className="flex items-center gap-2 px-3 py-2.5">
+      {/* Circle menu icon circled in red */}
+      <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#e74c3c]">
+        <svg width="14" height="10" viewBox="0 0 14 10" fill="none">
+          <line x1="1" y1="1" x2="13" y2="1" stroke="#444" strokeWidth="1.5" strokeLinecap="round"/>
+          <line x1="1" y1="5" x2="13" y2="5" stroke="#444" strokeWidth="1.5" strokeLinecap="round"/>
+          <line x1="1" y1="9" x2="13" y2="9" stroke="#444" strokeWidth="1.5" strokeLinecap="round"/>
+        </svg>
+      </div>
+      <div className="flex flex-1 items-center rounded-md bg-white px-2 py-1 text-[11px] text-gray-500 shadow-sm border border-gray-200">
+        paidprime.com
+      </div>
+      <div className="h-5 w-5 shrink-0 text-gray-400">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clipRule="evenodd"/></svg>
+      </div>
+    </div>
+  );
+}
+
+/* ── iOS illustration: share menu ── */
+function ShareMenuIllustration() {
+  return (
+    <div className="px-3 py-2.5">
+      <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+        <div className="flex items-center gap-3 border-b border-[#e74c3c]/30 bg-[#fff5f5] px-3 py-2.5">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e74c3c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/>
+            <polyline points="16 6 12 2 8 6"/>
+            <line x1="12" y1="2" x2="12" y2="15"/>
+          </svg>
+          <span className="text-[13px] font-semibold text-[#e74c3c]">Share</span>
+        </div>
+        <div className="px-3 py-2 text-[13px] text-gray-400">Add to Bookmarks</div>
+        <div className="px-3 py-2 text-[13px] text-gray-400">Find on Page</div>
+      </div>
+    </div>
+  );
+}
+
+/* ── iOS illustration: add to home screen ── */
+function AddToHomeScreenIllustration() {
+  return (
+    <div className="px-3 py-2.5">
+      <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+        <div className="px-3 py-2 text-[13px] text-gray-400">Add to Favorites</div>
+        <div className="px-3 py-2 text-[13px] text-gray-400">Find on Page</div>
+        <div className="flex items-center gap-3 border-t border-[#e74c3c]/30 bg-[#fff5f5] px-3 py-2.5">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e74c3c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+            <line x1="12" y1="8" x2="12" y2="16"/>
+            <line x1="8" y1="12" x2="16" y2="12"/>
+          </svg>
+          <span className="text-[13px] font-semibold text-[#e74c3c]">Add to Home Screen</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function IosInstructions({ onDone }: { onDone: () => void }) {
+  return (
+    <div>
+      <Step n={1} text={<>In Safari, tap the <strong>≡ button</strong> in the address bar.</>}>
+        <AddressBarIllustration />
       </Step>
-      <Step n={2}>
-        Role e toque em{" "}
-        <strong className="text-white">
-          <PlusSquare className="inline h-4 w-4 align-text-bottom" /> Adicionar
-          à Tela de Início
-        </strong>
-        .
+      <Step n={2} text={<>Tap <strong>Share</strong> (older iPhones: the Share button is at the bottom).</>}>
+        <ShareMenuIllustration />
       </Step>
-      <Step n={3}>
-        Mantenha <strong className="text-white">Abrir como Web App</strong>{" "}
-        ativado e toque em <strong className="text-white">Adicionar</strong>.
+      <Step n={3} text={<>Scroll down and tap <strong>Add to Home Screen</strong>.</>}>
+        <AddToHomeScreenIllustration />
       </Step>
-      <Step n={4}>
-        Abra pelo ícone na tela inicial. Pronto!
-      </Step>
-      <p className="text-[10px] text-[#8a9099]">
-        Os alertas só funcionam quando aberto pelo ícone na tela inicial.
+      <p className="mb-4 text-[11px] text-gray-400">
+        Notifications only work when opened from the Home Screen icon.
       </p>
       <button
         onClick={onDone}
-        className="mt-2 w-full rounded-xl bg-[#e74c3c] py-3 text-sm font-semibold text-white"
+        className="w-full rounded-xl bg-gray-900 py-3 text-sm font-semibold text-white"
       >
-        Entendi, fechar
+        Got it
       </button>
     </div>
   );
 }
 
-function AndroidSteps({ onDone }: { onDone: () => void }) {
+function AndroidInstructions({ onDone }: { onDone: () => void }) {
   return (
-    <div className="space-y-4">
-      <Step n={1}>
-        No Chrome, toque no menu <strong className="text-white">⋮</strong> (3
-        pontos, canto superior direito).
-      </Step>
-      <Step n={2}>
-        Toque em{" "}
-        <strong className="text-white">Adicionar à tela inicial</strong> ou{" "}
-        <strong className="text-white">Instalar app</strong>.
-      </Step>
-      <Step n={3}>
-        Confirme tocando em <strong className="text-white">Adicionar</strong>.
-      </Step>
-      <Step n={4}>
-        Abra pelo ícone na tela inicial. Pronto!
-      </Step>
+    <div>
+      <Step n={1} text={<>In Chrome, tap the <strong>⋮ menu</strong> (top right corner).</>} />
+      <Step n={2} text={<>Tap <strong>Add to Home Screen</strong> or <strong>Install App</strong>.</>} />
+      <Step n={3} text={<>Confirm by tapping <strong>Add</strong>. Done!</>} />
       <button
         onClick={onDone}
-        className="mt-2 w-full rounded-xl bg-[#e74c3c] py-3 text-sm font-semibold text-white"
+        className="mt-2 w-full rounded-xl bg-gray-900 py-3 text-sm font-semibold text-white"
       >
-        Entendi, fechar
+        Got it
       </button>
     </div>
   );
 }
 
-function DesktopSteps({ onDone }: { onDone: () => void }) {
+function DesktopMessage({ onDone }: { onDone: () => void }) {
   return (
     <div className="space-y-4">
-      <p className="text-sm text-[#c8cdd4]">
-        Acesse <strong className="text-white">paidprime.com</strong> pelo celular
-        e toque em <strong className="text-white">Instalar grátis</strong> para
-        adicionar na tela inicial.
+      <p className="text-[14px] text-gray-700">
+        Open <strong>paidprime.com</strong> on your iPhone or Android phone and tap{" "}
+        <strong>Add</strong> in the banner at the top.
       </p>
-      <p className="text-xs text-[#8a9099]">
-        Funciona no iPhone (Safari) e Android (Chrome).
+      <p className="text-[12px] text-gray-500">
+        Works on iPhone (Safari) and Android (Chrome). No app store needed.
       </p>
       <button
         onClick={onDone}
-        className="mt-2 w-full rounded-xl bg-[#e74c3c] py-3 text-sm font-semibold text-white"
+        className="w-full rounded-xl bg-gray-900 py-3 text-sm font-semibold text-white"
       >
-        Entendi
+        Got it
       </button>
     </div>
   );

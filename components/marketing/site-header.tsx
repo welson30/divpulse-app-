@@ -114,9 +114,8 @@ export function SiteHeader() {
 
       <header
         className="pp-site-header pointer-events-none fixed inset-x-0 z-50"
-        style={{ top: "var(--pwa-banner-h, 0px)" }}
         data-scrolled={scrolled ? "true" : undefined}
-        style={shellStyle}
+        style={{ ...shellStyle, top: "var(--pwa-banner-h, 0px)" }}
       >
         <div
           className="pointer-events-auto relative mx-auto flex w-full max-w-[1440px] items-center border backdrop-blur-xl will-change-[height,border-radius,padding,box-shadow]"
