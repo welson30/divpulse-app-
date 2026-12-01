@@ -14,6 +14,7 @@ import { PricingSection } from "@/components/marketing/pricing-section";
 import { ProductSection } from "@/components/marketing/product-section";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
+import { PwaTopBanner } from "@/components/marketing/pwa-top-banner";
 import { UpcomingPaymentsSection } from "@/components/marketing/upcoming-payments-section";
 import { WaitlistSection } from "@/components/marketing/waitlist-section";
 import { WatchlistSection } from "@/components/marketing/watchlist-section";
@@ -30,6 +31,7 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <div className="pp-landing min-h-screen">
+      <PwaTopBanner />
       {/*
         Figma Homepage:
         Header 1:2452 = 96.8px

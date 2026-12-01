@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { PrimaryCta } from "@/components/marketing/primary-cta";
-import { GetAppButton } from "@/components/dashboard/install-app-banner";
 import { LanguageToggle } from "@/components/language-toggle";
 import { cn } from "@/lib/utils";
 
@@ -155,7 +154,6 @@ export function SiteHeader() {
             </nav>
 
             <div className="hidden items-center gap-2.5 md:flex min-[1200px]:gap-3">
-              <GetAppButton />
               <LanguageToggle variant="minimal" />
               <Link
                 href="/login"
@@ -254,9 +252,6 @@ export function SiteHeader() {
                 </Link>
               ))}
               <div className="mt-2 flex flex-col gap-2 border-t border-[#22262c] pt-4 md:hidden">
-                <div className="flex justify-center pb-1">
-                  <GetAppButton />
-                </div>
                 <div className="flex justify-center pb-1">
                   <LanguageToggle variant="full" />
                 </div>
