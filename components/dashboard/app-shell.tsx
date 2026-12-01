@@ -3,6 +3,7 @@ import { Sidebar } from "@/components/dashboard/sidebar";
 import { Topbar } from "@/components/dashboard/topbar";
 import { BottomNav } from "@/components/dashboard/bottom-nav";
 import { AiAdvisorWidget } from "@/components/dashboard/ai-advisor-widget";
+import { InstallAppBanner } from "@/components/dashboard/install-app-banner";
 import type { RecentNotification } from "@/components/dashboard/notification-bell";
 
 type AppShellProps = {
@@ -42,6 +43,7 @@ export function AppShell({
           notifications={notifications}
           unreadNotificationCount={unreadNotificationCount}
         />
+        <InstallAppBanner />
         <main className="min-w-0 flex-1 overflow-y-auto px-4 pt-6 pb-24 lg:p-10 lg:pb-8">
           <div className="mx-auto w-full max-w-[1120px]">{children}</div>
         </main>
