@@ -6,6 +6,7 @@ import { signOut } from "@/app/(auth)/actions";
 import { HeaderSearch } from "@/components/dashboard/header-search";
 import { LanguageToggle } from "@/components/language-toggle";
 import { NotificationBell, type RecentNotification } from "@/components/dashboard/notification-bell";
+import { GetAppButton } from "@/components/dashboard/install-app-banner";
 import { FigmaIcon } from "@/components/dashboard/figma-icon";
 import { IconSettings, IconLogOut } from "@/components/marketing/icons";
 import {
@@ -62,6 +63,7 @@ export function Topbar({ email, displayName, planLabel, notifications, unreadNot
       <HeaderSearch />
 
       <div className="ml-auto flex items-center gap-2">
+        <GetAppButton />
         <LanguageToggle variant="minimal" authenticated />
         <NotificationBell notifications={notifications} initialUnreadCount={unreadNotificationCount} />
 
