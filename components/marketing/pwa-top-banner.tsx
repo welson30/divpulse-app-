@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import Image from "next/image";
 
@@ -27,6 +28,7 @@ const DISMISSED_KEY = "pp_top_banner_v2_dismissed";
 
 export function PwaTopBanner() {
   const [visible, setVisible] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [platform, setPlatform] = useState<Platform>(null);
   const [showModal, setShowModal] = useState(false);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -34,6 +36,7 @@ export function PwaTopBanner() {
   const bannerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    setMounted(true);
     if (isStandalone()) return;
     if (sessionStorage.getItem(DISMISSED_KEY) === "1") return;
     const p = detectPlatform();
@@ -122,10 +125,10 @@ export function PwaTopBanner() {
         </button>
       </div>
 
-      {/* ── Instructions modal ── */}
-      {showModal && (
+      {/* ── Instructions modal — rendered via portal so z-index is relative to <body> ── */}
+      {mounted && showModal && createPortal(
         <div
-          className="fixed inset-0 z-[200] flex items-end justify-center bg-black/60"
+          className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/60"
           onClick={(e) => { if (e.target === e.currentTarget) setShowModal(false); }}
         >
           <div className="w-full max-w-sm overflow-y-auto rounded-t-2xl bg-white pb-10 shadow-2xl">
@@ -150,7 +153,8 @@ export function PwaTopBanner() {
                <DesktopMessage onDone={() => setShowModal(false)} />}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
